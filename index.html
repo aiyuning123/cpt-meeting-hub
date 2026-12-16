@@ -117,7 +117,7 @@ li.it .m{font-size:13px;color:var(--mute)}
 li.it.isdone .t{text-decoration:line-through;color:var(--mute)}
 .ck{width:44px;height:44px;display:grid;place-items:center}
 .ck input{width:24px;height:24px;min-height:0;accent-color:#141414;margin:0}
-.ck input:disabled{cursor:not-allowed}
+.ck input:disabled{cursor:not-allowed;opacity:.35}
 .right{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:end}
 .due{font-size:14px;font-weight:600;white-space:nowrap}
 .due.late{color:var(--red)}
@@ -169,7 +169,8 @@ body.pdf{--bg:#fff;--ink:#141414;--mute:#55554f;--line:#ddd;--plane:#ececea;--re
 #pv .bar{display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--bg);padding:10px 20px}
 #pv .bar b{font-size:16px}
 #pvPages{flex:1;overflow:auto;padding:20px;display:flex;flex-direction:column;align-items:center;gap:14px}
-#pvPages canvas{background:#fff;max-width:100%;height:auto;box-shadow:0 2px 12px rgba(0,0,0,.4)}
+#pvPages img{background:#fff;max-width:100%;height:auto;box-shadow:0 2px 12px rgba(0,0,0,.4)}
+.pvnote{color:#fff;font-size:14px;background:rgba(0,0,0,.4);padding:8px 12px;margin:0;max-width:900px}
 #pvPages .empty{color:#eee}
 </style>
 <div id="pv" hidden role="dialog" aria-modal="true" aria-labelledby="pvTitle"><div class="bar"><b id="pvTitle"></b><button class="btn" id="pvClose">关闭</button></div><div id="pvPages"></div></div>
@@ -325,13 +326,12 @@ $("#pdfBtn").addEventListener("click",async()=>{
   const btn=$("#pdfBtn");btn.disabled=true;btn.textContent="生成中…";
   try{
     const dl=await claude.use("downloads");
-    if(!dl)throw{message:"这里不能下载，请在 claude.ai 打开此页面"};
     const k=$("#pdfDept").value;const depts=k==="all"?DEPTS:DEPTS.filter(d=>d.k===k);
     const who=k==="all"?"全部部门":depts[0].n.replace(" Department","")+" - "+depts[0].p;
     const html=`<h1 style="font-size:30px;margin:0">Action Items · ${esc(who)}</h1><p style="color:#555;margin:6px 0 0">CPT Training · 生成日期 ${fmt(today())}</p>`+depts.map(d=>deptHTML(d,{ro:true,openAll:true})).join("");
     const blob=await nodeToPdf(html);
-    await dl.save({filename:"CPT Action Items - "+who+" - "+today()+".pdf",data:blob});
-    btn.textContent="已下载 ✓";
+    if(dl){await dl.save({filename:"CPT Action Items - "+who+" - "+today()+".pdf",data:blob});btn.textContent="已下载 ✓"}
+    else{showPdf("Action Items · "+who,()=>blob.arrayBuffer(),"这里不能直接下载文件：长按图片可以保存到手机，或在电脑上用 claude.ai 打开再下载 PDF。");btn.textContent="下载 PDF"}
   }catch(e){btn.textContent=e&&e.code==="declined"?"下载 PDF":"下载失败";if(e&&e.code!=="declined")$("#who").textContent="PDF："+(e.message||"未能生成")}
   setTimeout(()=>{btn.disabled=false;btn.textContent="下载 PDF"},2500);
 });
@@ -408,27 +408,28 @@ drop.addEventListener("drop",async e=>{
 });
 
 // ---------- PDF viewer ----------
-async function openPdf(m){
-  if(!m)return;const box=$("#pv"),pages=$("#pvPages");$("#pvTitle").textContent=fmt(m.date)+" · "+m.title;pages.innerHTML='<p class="empty">载入中…</p>';box.hidden=false;document.body.style.overflow="hidden";$("#pvClose").focus();
+async function showPdf(title,getBuf,note){
+  const box=$("#pv"),pages=$("#pvPages");$("#pvTitle").textContent=title;pages.innerHTML='<p class="empty">载入中…</p>';box.hidden=false;document.body.style.overflow="hidden";$("#pvClose").focus();
   try{
     await loadScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js");
     const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-    const buf=await (await fetch("/_blob/"+m.fileId)).arrayBuffer();
-    const doc=await lib.getDocument({data:buf}).promise;pages.innerHTML="";
+    const doc=await lib.getDocument({data:await getBuf()}).promise;pages.innerHTML=note?`<p class="pvnote">${esc(note)}</p>`:"";
     const w=Math.min(pages.clientWidth||800,900);
     for(let i=1;i<=doc.numPages;i++){
-      const pg=await doc.getPage(i);const v0=pg.getViewport({scale:1});const sc=w/v0.width*(devicePixelRatio||1);const vp=pg.getViewport({scale:sc});
-      const c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;c.style.width=w+"px";c.setAttribute("aria-label","第 "+i+" 页");
-      pages.appendChild(c);await pg.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;
+      const pg=await doc.getPage(i);const v0=pg.getViewport({scale:1});const sc=w/v0.width*Math.max(devicePixelRatio||1,2);const vp=pg.getViewport({scale:sc});
+      const c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;
+      await pg.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;
+      const img=document.createElement("img");img.src=c.toDataURL("image/jpeg",.9);img.alt="第 "+i+" 页";img.style.width=w+"px";pages.appendChild(img);
     }
-  }catch(e){pages.innerHTML='<p class="empty">这份 PDF 在这里显示不了，请按「下载」打开。（'+esc(e.message||e)+'）</p>'}
+  }catch(e){pages.innerHTML='<p class="empty">这份 PDF 在这里显示不了。（'+esc(e.message||e)+'）</p>'}
 }
+function openPdf(m){if(m)showPdf(fmt(m.date)+" · "+m.title,async()=>(await fetch("/_blob/"+m.fileId)).arrayBuffer())}
 function closePdf(){$("#pv").hidden=true;document.body.style.overflow=""}
 $("#pvClose").addEventListener("click",closePdf);
 addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#pv").hidden)closePdf()});
 async function dlPdf(m,btn){
   if(!m)return;
-  try{const dl=await claude.use("downloads");if(!dl)throw{message:"这里不能下载，请在 claude.ai 打开此页面"};
+  try{const dl=await claude.use("downloads");if(!dl){openPdf(m);return}
     const blob=await (await fetch("/_blob/"+m.fileId)).blob();
     await dl.save({filename:(m.fileName||"Meeting Minutes "+m.date+".pdf").replace(/[\\/:*?"<>|]/g," "),data:blob});
   }catch(e){if(e&&e.code!=="declined")$("#prog").textContent="下载失败："+(e.message||e.code||e)}
