@@ -1,4 +1,4 @@
-# 📋 CPT 会议中心（Meeting Minutes + Action Items）
+# 📋 CPT Meeting Hub（Meeting Minutes + Action Items）
 
 CPT Training 团队的会议跟进小工具：**会议记录存档 + 各部门 Action Items 追踪**，一个链接，永远最新。
 
@@ -23,7 +23,7 @@ CPT Training 团队的会议跟进小工具：**会议记录存档 + 各部门 A
 | ① Meeting Minutes | 所有会议记录 PDF 按日期排列；可拖文件或整个文件夹上传（PDF / Word，Word 自动转 PDF）；页面内直接打开或下载 |
 | ② Action Items | 按部门分区（Sales · Marketing · Operation · Event & Trainer · Director）；先列待完成，下面是已完成历史；Due Date 可选日期或 Pending / In progress / TBC；过期标红、3 天内到期标黄；按部门下载 PDF |
 
-右上角可切换显示模式：跟随系统 / 浅色 / 深色。
+右上角可切换显示模式：System / Light / Dark。
 
 ## 🔐 权限
 
@@ -45,3 +45,4 @@ CPT Training 团队的会议跟进小工具：**会议记录存档 + 各部门 A
 - **2026-12-15** v3：新增 ① Meeting Minutes 目录（拖文件/文件夹上传、Word 自动转 PDF）；Action Items 先列待完成；PDF 按部门下载
 - **2026-12-16** v3.1：会议记录 PDF 改为页面内打开，新增下载按钮
 - **2026-12-16** v3.2：新增显示模式切换（跟随系统 / 浅色 / 深色）
+- **2026-12-16** v3.3：修好显示模式切换（System 跟随电脑设定），标题改为 CPT Meeting Hub

@@ -3,14 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CPT Action Items</title>
+<title>CPT Meeting Hub</title>
 <meta name="claude:search" content="A team meeting hub with two pages: a Meeting Minutes directory where minutes files (PDF or Word) are dropped in and listed by date, and an Action Items tracker grouped by department with a person in charge, a due date or status, and a completed history. Editors tick items and upload minutes; everyone else views and downloads a PDF of their own department. Also called a meeting log, follow-up board or to-do tracker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#141414,#ecebe6);--mute:light-dark(#66665f,#a3a29b);--plane:light-dark(#d8d8d4,#2b2b29);--line:light-dark(#e6e6e2,#33332f);--acc:#ffe600;--red:light-dark(#c8261b,#ff7a6e);--amb:light-dark(#9a6a00,#f2c14e)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-:root[data-mode=light]{color-scheme:light}:root[data-mode=dark]{color-scheme:dark}
+html[data-mode=light]{color-scheme:light!important;--bg:#fff;--ink:#141414;--mute:#66665f;--plane:#d8d8d4;--line:#e6e6e2;--red:#c8261b;--amb:#9a6a00}
+html[data-mode=dark]{color-scheme:dark!important;--bg:#1a1a19;--ink:#ecebe6;--mute:#a3a29b;--plane:#2b2b29;--line:#33332f;--red:#ff7a6e;--amb:#f2c14e}
+html[data-mode] body{background:var(--bg);color:var(--ink)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk","Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
 button,select,input{font:inherit;color:inherit}
@@ -42,9 +44,9 @@ h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0;font-weight:700;lett
 </style>
 <header>
   <div class="wrap">
-    <div class="hrow"><div><h1>CPT 会议中心</h1>
-    <p class="sub">Meeting Minutes 存档 · Action Items 跟进</p></div>
-    <div class="mode" role="group" aria-label="显示模式"><button data-mode="system">跟随系统</button><button data-mode="light">☀️ 浅色</button><button data-mode="dark">🌙 深色</button></div></div>
+    <div class="hrow"><div><h1>CPT Meeting Hub</h1>
+    <p class="sub">Meeting Minutes · Action Items</p></div>
+    <div class="mode" role="group" aria-label="Display mode"><button data-mode="system">System</button><button data-mode="light">Light</button><button data-mode="dark">Dark</button></div></div>
     <div class="tabs" role="tablist">
       <button class="tab" role="tab" id="tabMinutes" data-go="minutes">① Meeting Minutes</button>
       <button class="tab" role="tab" id="tabActions" data-go="actions">② Action Items</button>
@@ -189,7 +191,10 @@ const dayDiff=v=>{const[y,m,d]=v.split("-").map(Number);const a=new Date(y,m-1,d
 let db=null,assets=null,canEdit=false,tasks=[],meetings=[],filter="all",editM=null;const openH=new Set();
 
 // ---------- display mode ----------
-function setMode(m){if(m==="light"||m==="dark")document.documentElement.dataset.mode=m;else delete document.documentElement.dataset.mode;
+const mq=matchMedia("(prefers-color-scheme: dark)");let curMode="system";
+function applyMode(){const m=curMode==="system"?(mq.matches?"dark":"light"):curMode;document.documentElement.dataset.mode=m}
+mq.addEventListener("change",applyMode);
+function setMode(m){curMode=(m==="light"||m==="dark")?m:"system";applyMode();
   document.querySelectorAll(".mode button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===(m||"system")));
   try{localStorage.setItem("cpt-mode",m||"system")}catch(_){}}
 let savedMode="system";try{savedMode=localStorage.getItem("cpt-mode")||"system"}catch(_){}
