@@ -31,6 +31,46 @@ input,select{min-height:44px;font-size:16px;padding:0 10px;border:1px solid var(
 <body>
 
 <style>
+#cover{position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;overflow:hidden;transition:opacity .5s ease}
+#cover.out{opacity:0;pointer-events:none}
+#cover::before{content:"";position:absolute;inset:0;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:40px 40px;opacity:.55}
+#cover::after{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:var(--brand)}
+.cv{position:relative;text-align:center;padding:24px;max-width:1000px}
+.cv-logo{height:clamp(90px,16vh,150px);opacity:0;transform:scale(.6);transition:opacity .4s,transform .5s cubic-bezier(.2,1.4,.4,1)}
+.cv-logo.on{opacity:1;transform:none}
+.cv-eye{font-size:13px;letter-spacing:.18em;font-weight:700;color:var(--mute);margin:18px 0 6px;opacity:0;transition:opacity .4s}
+.cv-eye.on{opacity:1}
+.cv-line{font-size:clamp(34px,7vw,84px);line-height:1.08;font-weight:800;letter-spacing:-.02em;margin:0;color:var(--ink)}
+.cv-line .w{display:inline-block;margin:0 .14em;position:relative}
+.cv-line .c{opacity:0}
+.cv-line .c.on{opacity:1}
+
+.cv-bar{height:8px;width:0;margin:20px auto 0;background:var(--brand);border-radius:4px;transition:width .7s ease;max-width:520px}
+.cv-bar.on{width:70%}
+.cv-sub{font-size:clamp(15px,2vw,19px);color:var(--mute);margin:18px 0 0;opacity:0;transition:opacity .4s}
+.cv-sub.on{opacity:1}
+.cv-go{margin-top:30px;min-height:52px;padding:0 30px;font-size:17px;font-weight:700;border:0;border-radius:999px;background:var(--navy);color:#fff;opacity:0;transform:translateY(10px);transition:opacity .4s,transform .4s}
+.cv-go.on{opacity:1;transform:none}
+.cv-skip{position:absolute;right:18px;top:18px;z-index:3;min-height:40px;padding:0 14px;border:1px solid var(--line);background:var(--bg);color:var(--mute);font-size:14px;border-radius:999px}
+.cur{position:absolute;left:0;top:0;z-index:2;pointer-events:none;transition:transform .75s cubic-bezier(.45,0,.2,1);will-change:transform}
+.cur svg{display:block;width:22px;height:22px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.3))}
+.cur b{position:absolute;left:16px;top:18px;font-size:12px;font-weight:700;color:#fff;padding:2px 8px;border-radius:6px;white-space:nowrap}
+.ripple{position:absolute;width:14px;height:14px;border:2px solid var(--navy);border-radius:50%;pointer-events:none;animation:rip .6s ease-out forwards;z-index:2}
+@keyframes rip{to{transform:scale(4);opacity:0}}
+</style>
+<div id="cover" aria-label="CPT Meeting Hub cover">
+  <button class="cv-skip" id="cvSkip">Skip</button>
+  <div class="cv">
+    <img class="cv-logo" id="cvLogo" src="/_blob/241183b5c14a13c19ad31ee038e9d4e2" alt="CPT Development logo">
+    <p class="cv-eye" id="cvEye">CPT DEVELOPMENT</p>
+    <h2 class="cv-line" id="cvLine" aria-label="Every dream needs a team"></h2>
+    <div class="cv-bar" id="cvBar"></div>
+    <p class="cv-sub" id="cvSub">CPT Meeting Hub · Meeting Minutes · Action Items</p>
+    <button class="cv-go" id="cvGo">Enter Meeting Hub →</button>
+  </div>
+</div>
+
+<style>
 header{background:var(--plane);padding:22px 0 0;position:relative}
 header::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:var(--brand)}
 .brand{display:flex;gap:16px;align-items:center}
@@ -78,6 +118,7 @@ h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0;font-weight:700;lett
 .cnt{font-size:13px;padding:3px 8px;border:1px solid var(--line);white-space:nowrap;background:none;min-height:32px}
 .mt-edit{display:flex;gap:6px;flex-wrap:wrap}
 .mt-edit input{min-height:40px}
+.linkbtn.del.arm{color:var(--red);font-weight:700}
 .linkbtn{border:0;background:none;color:var(--mute);text-decoration:underline;min-height:40px;font-size:14px}
 @media(max-width:600px){.mtable thead{display:none}.mtable tr{display:grid;padding:10px 0;border-bottom:1px solid var(--line)}.mtable td{border:0;padding:2px 0}}
 </style>
@@ -161,7 +202,7 @@ body.pdf{--bg:#fff;--ink:#141414;--mute:#55554f;--line:#ddd;--plane:#ececea;--re
       <div class="row-actions"><button class="btn pri" type="submit">加入</button></div>
     </form>
   </details>
-  <p class="empty" style="margin-top:24px">权限：只有 Emily How 与 Kehliang Lim 可以打勾、改日期、上传会议记录；其他人可以查看，并下载自己部门的 PDF。</p>
+  <p class="empty" id="permNote" hidden style="margin-top:24px">权限：只有 Emily How 与 Kehliang Lim 可以打勾、改日期、上传会议记录；其他人可以查看，并下载自己部门的 PDF。</p>
 </main>
 
 <style>
@@ -196,7 +237,51 @@ const fmt=v=>{if(!isDate(v))return v||"Pending";const[y,m,d]=v.split("-");return
 const tagOf=v=>isDate(v)?v.slice(8,10)+"/"+v.slice(5,7):"";
 const dayDiff=v=>{const[y,m,d]=v.split("-").map(Number);const a=new Date(y,m-1,d),t=new Date();t.setHours(0,0,0,0);return Math.round((a-t)/864e5)};
 
-let db=null,assets=null,canEdit=false,tasks=[],meetings=[],filter="all",editM=null;const openH=new Set();
+let delArm=null,db=null,assets=null,canEdit=false,tasks=[],meetings=[],filter="all",editM=null;const openH=new Set();
+
+// ---------- cover ----------
+(function(){
+  const cover=$("#cover");
+  let seen=false;try{seen=sessionStorage.getItem("cpt-cover")==="1"}catch(_){}
+  const close=()=>{cover.classList.add("out");try{sessionStorage.setItem("cpt-cover","1")}catch(_){}setTimeout(()=>cover.remove(),550)};
+  $("#cvGo").addEventListener("click",close);$("#cvSkip").addEventListener("click",close);
+  if(seen){cover.remove();return}
+  const WORDS=["Every","dream","needs","a","team"];
+  const TEAM=[{n:"Emily",c:"#2c46b5"},{n:"YJ",c:"#7b5cd6"},{n:"Jaylyne",c:"#e0544a"},{n:"Shushan",c:"#1d9a8a"},{n:"Kehliang",c:"#d08a12"}];
+  const line=$("#cvLine");
+  const TC=["#2c46b5","#4a86d6","#6db3e2","#9fcf5a"];
+  line.innerHTML=WORDS.map((w,i)=>`<span class="w" data-i="${i}">${[...w].map((ch,j)=>`<span class="c"${w==="team"?` style="color:${TC[j]}"`:""}>${ch}</span>`).join("")}</span>`).join(" ");
+  const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const showAll=()=>{["#cvLogo","#cvEye","#cvBar","#cvSub","#cvGo"].forEach(q=>$(q).classList.add("on"));line.querySelectorAll(".c").forEach(c=>c.classList.add("on"))};
+  if(reduce){showAll();return}
+  const arrow=c=>`<svg viewBox="0 0 24 24"><path d="M3 2l7.5 19 2.6-7.9L21 10.5z" fill="${c}" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+  const curs=TEAM.map(t=>{const d=document.createElement("div");d.className="cur";d.innerHTML=arrow(t.c)+`<b style="background:${t.c}">${t.n}</b>`;cover.appendChild(d);return d});
+  const W=()=>cover.clientWidth,H=()=>cover.clientHeight;
+  const at=(el,x,y,ms)=>{if(ms!=null)el.style.transitionDuration=ms+"ms";el.style.transform=`translate(${x}px,${y}px)`};
+  const ctr=(el,dx=0,dy=0)=>{const r=el.getBoundingClientRect(),R=cover.getBoundingClientRect();return[r.left-R.left+r.width/2+dx,r.top-R.top+r.height/2+dy]};
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  // start off-screen
+  const starts=[[-40,H()*.3],[W()*.3,-40],[W()+40,H()*.25],[W()*.7,H()+40],[-40,H()*.8]];
+  curs.forEach((c,i)=>at(c,...starts[i],0));
+  (async()=>{
+    await wait(80);
+    curs.forEach((c,i)=>at(c,W()*(.15+.17*i),H()*(.18+((i*37)%5)*.12),900));
+    await wait(700);
+    at(curs[0],...ctr($("#cvLogo"),10,10),600);await wait(550);$("#cvLogo").classList.add("on");$("#cvEye").classList.add("on");
+    const ws=[...line.querySelectorAll(".w")];
+    for(let i=0;i<ws.length;i++){
+      const c=curs[i];const cs=[...ws[i].querySelectorAll(".c")];
+      at(c,...ctr(cs[0],-12,18),420);await wait(380);
+      for(const ch of cs){ch.classList.add("on");const [x,y]=ctr(ch,8,18);at(c,x,y,80);await wait(55)}
+    }
+    at(curs[4],...ctr($("#cvBar"),-120,4),450);await wait(380);$("#cvBar").classList.add("on");at(curs[4],...ctr($("#cvBar"),150,4),700);await wait(600);
+    $("#cvSub").classList.add("on");$("#cvGo").classList.add("on");await wait(350);
+    const [gx,gy]=ctr($("#cvGo"));
+    curs.forEach((c,i)=>at(c,gx-70+i*30+((i%2)*8),gy+30+(i%2)*22,800));
+    await wait(850);
+    const rp=document.createElement("div");rp.className="ripple";rp.style.left=(gx-7)+"px";rp.style.top=(gy-7)+"px";cover.appendChild(rp);
+  })();
+})();
 
 // ---------- display mode ----------
 const mq=matchMedia("(prefers-color-scheme: dark)");let curMode="system";
@@ -356,19 +441,30 @@ function renderMeetings(){
     if(editM===m.id)return `<tr><td colspan="5"><form class="mt-edit" data-em="${esc(m.id)}"><input type="date" name="d" value="${esc(m.date)}" aria-label="日期"><input name="t" value="${esc(m.title)}" aria-label="会议名称" style="flex:1"><button class="btn pri">保存</button><button class="btn" type="button" data-cancel>取消</button></form></td></tr>`;
     return `<tr><td class="d">${esc(fmt(m.date))}</td><td class="t">${esc(m.title)}</td><td>${file}</td>
       <td>${n.length?`<button class="cnt" data-see="${esc(tag)}">${n.length} 项 · 完成 ${done}</button>`:`<span class="empty">—</span>`}</td>
-      <td>${canEdit?`<button class="linkbtn" data-edit="${esc(m.id)}">改名称/日期</button>`:""}</td></tr>`}).join("");
+      <td>${canEdit?`<button class="linkbtn" data-edit="${esc(m.id)}">改名称/日期</button> <button class="linkbtn del${delArm===m.id?" arm":""}" data-delm="${esc(m.id)}">${delArm===m.id?"确定删除？":"删除"}</button>`:""}</td></tr>`}).join("");
 }
 $("#mlist").addEventListener("click",e=>{
   const o=e.target.closest("[data-open]");if(o){openPdf(meetings.find(m=>m.id===o.dataset.open));return}
   const d=e.target.closest("[data-dl]");if(d){dlPdf(meetings.find(m=>m.id===d.dataset.dl),d);return}
   if(e.target.closest("[data-see]")){location.hash="actions";route();return}
   const ed=e.target.closest("[data-edit]");if(ed){editM=ed.dataset.edit;renderMeetings();return}
+  const dm=e.target.closest("[data-delm]");if(dm){const id=dm.dataset.delm;if(delArm!==id){delArm=id;renderMeetings();setTimeout(()=>{if(delArm===id){delArm=null;renderMeetings()}},4000);return}delArm=null;delMeeting(meetings.find(m=>m.id===id));return}
   if(e.target.closest("[data-cancel]")){editM=null;renderMeetings()}
 });
 $("#mlist").addEventListener("submit",async e=>{
   e.preventDefault();const f=e.target;const id=f.dataset.em;
   try{await db.doc("meetings/"+id).update({date:f.d.value,tag:tagOf(f.d.value),title:f.t.value.trim()||"会议记录"});editM=null;renderMeetings()}catch(err){$("#prog").textContent="保存失败："+(err.message||err)}
 });
+
+async function delMeeting(m){
+  if(!m||!canEdit||!db)return;
+  $("#prog").textContent="删除中："+m.title+"…";
+  try{
+    await db.doc("meetings/"+m.id).delete();
+    if(m.fileId&&assets){try{await assets.delete(m.fileId)}catch(_){}}
+    $("#prog").textContent="已删除："+fmt(m.date)+" · "+m.title;
+  }catch(e){$("#prog").textContent="删除失败："+(e.message||e.code||e)}
+}
 
 async function docxToPdf(file){
   await loadScript("https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js");
@@ -460,8 +556,8 @@ renderFilter();
     let own=false,ce=null,w=null;
     if(user){try{own=await user.isOwner()}catch(_){}try{ce=await user.canEdit()}catch(_){}try{w=await user.can("data.write")}catch(_){}}
     assets=await claude.use("assets");
-    canEdit=own||ce===true||w===true||!!assets||(user&&ce==null&&w==null);
-    $("#who").textContent=canEdit?"✏️ 编辑模式：你可以上传会议记录、打勾、改 Due Date。":"👀 只读模式：可以查看，并下载自己部门的 PDF。打勾和改日期由 Emily How / Kehliang Lim 负责。";
+    canEdit=own||ce===true||w===true||!!assets;
+    $("#who").textContent=canEdit?"✏️ 编辑模式：你可以上传 / 删除会议记录、打勾、改 Due Date。":"";$("#who").hidden=!canEdit;$("#permNote").hidden=!canEdit;
     $("#drop").hidden=!assets;$("#addWrap").hidden=!canEdit;
     renderPdfOpts();
     if(!db){clearTimeout(timer);$("#board").innerHTML='<p class="empty">请登录 claude.ai 查看。</p>';$("#mlist").innerHTML="";return}
