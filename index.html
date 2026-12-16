@@ -331,7 +331,7 @@ $("#pdfBtn").addEventListener("click",async()=>{
     const html=`<h1 style="font-size:30px;margin:0">Action Items · ${esc(who)}</h1><p style="color:#555;margin:6px 0 0">CPT Training · 生成日期 ${fmt(today())}</p>`+depts.map(d=>deptHTML(d,{ro:true,openAll:true})).join("");
     const blob=await nodeToPdf(html);
     if(dl){await dl.save({filename:"CPT Action Items - "+who+" - "+today()+".pdf",data:blob});btn.textContent="已下载 ✓"}
-    else{showPdf("Action Items · "+who,()=>blob.arrayBuffer(),"这里不能直接下载文件：长按图片可以保存到手机，或在电脑上用 claude.ai 打开再下载 PDF。");btn.textContent="下载 PDF"}
+    else{showPdf("Action Items · "+who,()=>blob.arrayBuffer(),"这个账号是组织外的访客，Claude 不允许访客下载文件。请用 CPT Training Development 的公司账号打开，就能直接下载 PDF。");btn.textContent="下载 PDF"}
   }catch(e){btn.textContent=e&&e.code==="declined"?"下载 PDF":"下载失败";if(e&&e.code!=="declined")$("#who").textContent="PDF："+(e.message||"未能生成")}
   setTimeout(()=>{btn.disabled=false;btn.textContent="下载 PDF"},2500);
 });
