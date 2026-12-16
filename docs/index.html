@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CPT Meeting Hub</title>
+<meta name="description" content="CPT Development · Meeting Minutes · Action Items">
+<meta property="og:title" content="CPT Meeting Hub">
+<meta property="og:description" content="Every dream needs a team · Meeting Minutes · Action Items">
+<meta property="og:image" content="https://aiyuning123.github.io/cpt-meeting-hub/cover.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:url" content="https://aiyuning123.github.io/cpt-meeting-hub/">
+<meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="cpt-mark.png">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171e);--ink:light-dark(#141414,#ecebe6);--mute:light-dark(#66665f,#a3a29b);--line:light-dark(#e6e6e2,#2c3040);--navy:#2c46b5;--brand:linear-gradient(90deg,#2c46b5,#6db3e2 55%,#d7e443)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif}
+a.cv-go,a.cv-skip{display:inline-flex;align-items:center;text-decoration:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#cover{position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;overflow:hidden;transition:opacity .5s ease}
+#cover.out{opacity:0;pointer-events:none}
+#cover::before{content:"";position:absolute;inset:0;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:40px 40px;opacity:.55}
+#cover::after{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:var(--brand)}
+.cv{position:relative;text-align:center;padding:24px;max-width:1000px}
+.cv-logo{height:clamp(90px,16vh,150px);opacity:0;transform:scale(.6);transition:opacity .4s,transform .5s cubic-bezier(.2,1.4,.4,1)}
+.cv-logo.on{opacity:1;transform:none}
+.cv-eye{font-size:13px;letter-spacing:.18em;font-weight:700;color:var(--mute);margin:18px 0 6px;opacity:0;transition:opacity .4s}
+.cv-eye.on{opacity:1}
+.cv-line{font-size:clamp(34px,7vw,84px);line-height:1.08;font-weight:800;letter-spacing:-.02em;margin:0;color:var(--ink)}
+.cv-line .w{display:inline-block;margin:0 .14em;position:relative}
+.cv-line .c{opacity:0}
+.cv-line .c.on{opacity:1}
+
+.cv-bar{height:8px;width:0;margin:20px auto 0;background:var(--brand);border-radius:4px;transition:width .7s ease;max-width:520px}
+.cv-bar.on{width:70%}
+.cv-sub{font-size:clamp(15px,2vw,19px);color:var(--mute);margin:18px 0 0;opacity:0;transition:opacity .4s}
+.cv-sub.on{opacity:1}
+.cv-go{margin-top:30px;min-height:52px;padding:0 30px;font-size:17px;font-weight:700;border:0;border-radius:999px;background:var(--navy);color:#fff;opacity:0;transform:translateY(10px);transition:opacity .4s,transform .4s}
+.cv-go.on{opacity:1;transform:none}
+.cv-skip{position:absolute;right:18px;top:18px;z-index:3;min-height:40px;padding:0 14px;border:1px solid var(--line);background:var(--bg);color:var(--mute);font-size:14px;border-radius:999px}
+.cur{position:absolute;left:0;top:0;z-index:2;pointer-events:none;transition:transform .75s cubic-bezier(.45,0,.2,1);will-change:transform}
+.cur svg{display:block;width:22px;height:22px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.3))}
+.cur b{position:absolute;left:16px;top:18px;font-size:12px;font-weight:700;color:#fff;padding:2px 8px;border-radius:6px;white-space:nowrap}
+.ripple{position:absolute;width:14px;height:14px;border:2px solid var(--navy);border-radius:50%;pointer-events:none;animation:rip .6s ease-out forwards;z-index:2}
+@keyframes rip{to{transform:scale(4);opacity:0}}
+</style>
+<div id="cover" aria-label="CPT Meeting Hub cover">
+  <a class="cv-skip" id="cvSkip" href="https://claude.ai/artifact/LgEDDVg2RWEZQjCEmDyFkg">Skip</a>
+  <div class="cv">
+    <img class="cv-logo" id="cvLogo" src="cpt-mark.png" alt="CPT Development logo">
+    <p class="cv-eye" id="cvEye">CPT DEVELOPMENT</p>
+    <h2 class="cv-line" id="cvLine" aria-label="Every dream needs a team"></h2>
+    <div class="cv-bar" id="cvBar"></div>
+    <p class="cv-sub" id="cvSub">CPT Meeting Hub · Meeting Minutes · Action Items</p>
+    <a class="cv-go" id="cvGo" href="https://claude.ai/artifact/LgEDDVg2RWEZQjCEmDyFkg">Enter Meeting Hub →</a>
+  </div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+// ---------- cover ----------
+(function(){
+  const cover=$("#cover");
+  const WORDS=["Every","dream","needs","a","team"];
+  const TEAM=[{n:"Emily",c:"#2c46b5"},{n:"YJ",c:"#7b5cd6"},{n:"Jaylyne",c:"#e0544a"},{n:"Shushan",c:"#1d9a8a"},{n:"Kehliang",c:"#d08a12"}];
+  const line=$("#cvLine");
+  const TC=["#2c46b5","#4a86d6","#6db3e2","#9fcf5a"];
+  line.innerHTML=WORDS.map((w,i)=>`<span class="w" data-i="${i}">${[...w].map((ch,j)=>`<span class="c"${w==="team"?` style="color:${TC[j]}"`:""}>${ch}</span>`).join("")}</span>`).join(" ");
+  const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const showAll=()=>{["#cvLogo","#cvEye","#cvBar","#cvSub","#cvGo"].forEach(q=>$(q).classList.add("on"));line.querySelectorAll(".c").forEach(c=>c.classList.add("on"))};
+  if(reduce){showAll();return}
+  const arrow=c=>`<svg viewBox="0 0 24 24"><path d="M3 2l7.5 19 2.6-7.9L21 10.5z" fill="${c}" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+  const curs=TEAM.map(t=>{const d=document.createElement("div");d.className="cur";d.innerHTML=arrow(t.c)+`<b style="background:${t.c}">${t.n}</b>`;cover.appendChild(d);return d});
+  const W=()=>cover.clientWidth,H=()=>cover.clientHeight;
+  const at=(el,x,y,ms)=>{if(ms!=null)el.style.transitionDuration=ms+"ms";el.style.transform=`translate(${x}px,${y}px)`};
+  const ctr=(el,dx=0,dy=0)=>{const r=el.getBoundingClientRect(),R=cover.getBoundingClientRect();return[r.left-R.left+r.width/2+dx,r.top-R.top+r.height/2+dy]};
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  // start off-screen
+  const starts=[[-40,H()*.3],[W()*.3,-40],[W()+40,H()*.25],[W()*.7,H()+40],[-40,H()*.8]];
+  curs.forEach((c,i)=>at(c,...starts[i],0));
+  (async()=>{
+    await wait(80);
+    curs.forEach((c,i)=>at(c,W()*(.15+.17*i),H()*(.18+((i*37)%5)*.12),900));
+    await wait(700);
+    at(curs[0],...ctr($("#cvLogo"),10,10),600);await wait(550);$("#cvLogo").classList.add("on");$("#cvEye").classList.add("on");
+    const ws=[...line.querySelectorAll(".w")];
+    for(let i=0;i<ws.length;i++){
+      const c=curs[i];const cs=[...ws[i].querySelectorAll(".c")];
+      at(c,...ctr(cs[0],-12,18),420);await wait(380);
+      for(const ch of cs){ch.classList.add("on");const [x,y]=ctr(ch,8,18);at(c,x,y,80);await wait(55)}
+    }
+    at(curs[4],...ctr($("#cvBar"),-120,4),450);await wait(380);$("#cvBar").classList.add("on");at(curs[4],...ctr($("#cvBar"),150,4),700);await wait(600);
+    $("#cvSub").classList.add("on");$("#cvGo").classList.add("on");await wait(350);
+    const [gx,gy]=ctr($("#cvGo"));
+    curs.forEach((c,i)=>at(c,gx-70+i*30+((i%2)*8),gy+30+(i%2)*22,800));
+    await wait(850);
+    const rp=document.createElement("div");rp.className="ripple";rp.style.left=(gx-7)+"px";rp.style.top=(gy-7)+"px";cover.appendChild(rp);
+  })();
+})();
+
+
+}
+</script>
+</body></html>
