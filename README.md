@@ -35,6 +35,7 @@ CPT Training 团队的会议跟进小工具：**会议记录存档 + 各部门 A
 ## ⚙️ 技术说明
 
 - 单一文件 `index.html`，发布为 **Claude Artifact** 运行。
+- `cpt-mark.png`：页面用的 logo 图（在 Claude 里以 artifact asset 载入）。
 - 资料（事项、会议记录）存在 Artifact 的共享数据库与文件存储里，用到的能力：`db`、`assets`、`user`、`downloads`。
 - **注意**：直接在 GitHub Pages 打开不会有资料，必须在 claude.ai 上运行。这个 repo 用来保存代码和版本记录。
 
@@ -46,3 +47,4 @@ CPT Training 团队的会议跟进小工具：**会议记录存档 + 各部门 A
 - **2026-12-16** v3.1：会议记录 PDF 改为页面内打开，新增下载按钮
 - **2026-12-16** v3.2：新增显示模式切换（跟随系统 / 浅色 / 深色）
 - **2026-12-16** v3.3：修好显示模式切换（System 跟随电脑设定），标题改为 CPT Meeting Hub
+- **2026-12-16** v3.4：加入 CPT Development logo 与品牌配色（蓝 → 浅蓝 → 青柠渐变）

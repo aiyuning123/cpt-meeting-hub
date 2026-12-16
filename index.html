@@ -8,10 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#141414,#ecebe6);--mute:light-dark(#66665f,#a3a29b);--plane:light-dark(#d8d8d4,#2b2b29);--line:light-dark(#e6e6e2,#33332f);--acc:#ffe600;--red:light-dark(#c8261b,#ff7a6e);--amb:light-dark(#9a6a00,#f2c14e)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171e);--ink:light-dark(#141414,#ecebe6);--mute:light-dark(#66665f,#a3a29b);--plane:light-dark(#eef1f7,#1f2330);--line:light-dark(#e6e6e2,#2c3040);--acc:#d7e443;--navy:#2c46b5;--sky:#6db3e2;--brand:linear-gradient(90deg,#2c46b5,#6db3e2 55%,#d7e443);--red:light-dark(#c8261b,#ff7a6e);--amb:light-dark(#9a6a00,#f2c14e)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-html[data-mode=light]{color-scheme:light!important;--bg:#fff;--ink:#141414;--mute:#66665f;--plane:#d8d8d4;--line:#e6e6e2;--red:#c8261b;--amb:#9a6a00}
-html[data-mode=dark]{color-scheme:dark!important;--bg:#1a1a19;--ink:#ecebe6;--mute:#a3a29b;--plane:#2b2b29;--line:#33332f;--red:#ff7a6e;--amb:#f2c14e}
+html[data-mode=light]{color-scheme:light!important;--bg:#fff;--ink:#141414;--mute:#66665f;--plane:#eef1f7;--line:#e6e6e2;--red:#c8261b;--amb:#9a6a00}
+html[data-mode=dark]{color-scheme:dark!important;--bg:#15171e;--ink:#ecebe6;--mute:#a3a29b;--plane:#1f2330;--line:#2c3040;--red:#ff7a6e;--amb:#f2c14e}
 html[data-mode] body{background:var(--bg);color:var(--ink)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk","Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
@@ -21,7 +21,7 @@ button{cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .wrap{max-width:1240px;margin:0 auto;padding:0 20px}
 .btn{min-height:44px;padding:0 18px;border:2px solid var(--ink);background:transparent;border-radius:0;font-weight:600}
-.btn.pri{background:var(--ink);color:var(--bg)}
+.btn.pri{background:var(--navy);border-color:var(--navy);color:#fff}
 .btn:disabled{opacity:.45;cursor:default}
 input,select{min-height:44px;font-size:16px;padding:0 10px;border:1px solid var(--line);background:var(--bg);border-radius:0}
 .empty{color:var(--mute);font-size:14px;padding:12px 0}
@@ -30,22 +30,27 @@ input,select{min-height:44px;font-size:16px;padding:0 10px;border:1px solid var(
 <body>
 
 <style>
-header{background:var(--plane);padding:24px 0 0}
+header{background:var(--plane);padding:22px 0 0;position:relative}
+header::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:var(--brand)}
+.brand{display:flex;gap:16px;align-items:center}
+.brand img{height:84px;width:auto;flex:none}
+html[data-mode=dark] .brand img{filter:brightness(1.35) saturate(1.1)}
+.eyebrow{font-size:12px;letter-spacing:.14em;color:var(--mute);font-weight:700;margin:0 0 4px}
 h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0;font-weight:700;letter-spacing:-.02em}
 .sub{margin:6px 0 0;color:var(--mute);font-size:15px}
 .tabs{display:flex;gap:4px;margin-top:20px;overflow-x:auto}
 .tab{flex:none;min-height:48px;padding:0 20px;border:0;background:transparent;font-weight:700;font-size:16px;border-bottom:4px solid transparent}
-.tab[aria-selected=true]{background:var(--bg);border-bottom-color:var(--acc)}
+.tab[aria-selected=true]{background:var(--bg);border-bottom-color:transparent;border-image:var(--brand) 1}
 .who{font-size:13px;color:var(--mute);margin:14px 0 0}
 .hrow{display:flex;flex-wrap:wrap;gap:12px;align-items:start;justify-content:space-between}
 .mode{display:flex;border:2px solid var(--ink)}
 .mode button{min-height:40px;padding:0 12px;border:0;background:transparent;font-size:14px;font-weight:600}
-.mode button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.mode button[aria-pressed=true]{background:var(--navy);color:#fff}
 </style>
 <header>
   <div class="wrap">
-    <div class="hrow"><div><h1>CPT Meeting Hub</h1>
-    <p class="sub">Meeting Minutes · Action Items</p></div>
+    <div class="hrow"><div class="brand"><img src="/_blob/241183b5c14a13c19ad31ee038e9d4e2" alt="CPT Development logo"><div><p class="eyebrow">CPT DEVELOPMENT · UNLEASH BUSINESS POTENTIAL</p><h1>CPT Meeting Hub</h1>
+    <p class="sub">Meeting Minutes · Action Items</p></div></div>
     <div class="mode" role="group" aria-label="Display mode"><button data-mode="system">System</button><button data-mode="light">Light</button><button data-mode="dark">Dark</button></div></div>
     <div class="tabs" role="tablist">
       <button class="tab" role="tab" id="tabMinutes" data-go="minutes">① Meeting Minutes</button>
@@ -99,9 +104,9 @@ h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0;font-weight:700;lett
 .pdfbox{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .filter{display:flex;gap:8px;overflow-x:auto;padding:16px 0 4px}
 .chip{flex:none;min-height:40px;padding:0 14px;border:1px solid var(--line);background:var(--bg);border-radius:20px;font-size:14px}
-.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
 section.blk{margin-top:26px}
-.bh{display:flex;align-items:baseline;gap:12px;border-bottom:3px solid var(--ink);padding-bottom:6px;flex-wrap:wrap}
+.bh{display:flex;align-items:baseline;gap:12px;border-bottom:3px solid transparent;border-image:var(--brand) 1;padding-bottom:6px;flex-wrap:wrap}
 .bh h2{margin:0;font-size:22px}
 .bh .pic{color:var(--mute);font-size:14px}
 .bh .n{margin-left:auto;font-size:14px;color:var(--mute)}
