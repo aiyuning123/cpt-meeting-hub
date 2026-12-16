@@ -170,6 +170,7 @@ body.pdf{--bg:#fff;--ink:#141414;--mute:#55554f;--line:#ddd;--plane:#ececea;--re
 #pv .bar b{font-size:16px}
 #pvPages{flex:1;overflow:auto;padding:20px;display:flex;flex-direction:column;align-items:center;gap:14px}
 #pvPages img{background:#fff;max-width:100%;height:auto;box-shadow:0 2px 12px rgba(0,0,0,.4)}
+.dlcard{background:var(--bg);color:var(--ink);padding:24px;max-width:520px;width:100%;display:grid;gap:12px}.dlcard b{font-size:18px}.dlcard p{margin:0;color:var(--mute)}.dlcard .btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
 .pvnote{color:#fff;font-size:14px;background:rgba(0,0,0,.4);padding:8px 12px;margin:0;max-width:900px}
 #pvPages .empty{color:#eee}
 </style>
@@ -329,9 +330,10 @@ $("#pdfBtn").addEventListener("click",async()=>{
     const k=$("#pdfDept").value;const depts=k==="all"?DEPTS:DEPTS.filter(d=>d.k===k);
     const who=k==="all"?"全部部门":depts[0].n.replace(" Department","")+" - "+depts[0].p;
     const html=`<h1 style="font-size:30px;margin:0">Action Items · ${esc(who)}</h1><p style="color:#555;margin:6px 0 0">CPT Training · 生成日期 ${fmt(today())}</p>`+depts.map(d=>deptHTML(d,{ro:true,openAll:true})).join("");
+    if(!dl){driveLinks("Action Items · "+who,k);btn.disabled=false;btn.textContent="下载 PDF";return}
     const blob=await nodeToPdf(html);
     if(dl){await dl.save({filename:"CPT Action Items - "+who+" - "+today()+".pdf",data:blob});btn.textContent="已下载 ✓"}
-    else{showPdf("Action Items · "+who,()=>blob.arrayBuffer(),"这个账号是组织外的访客，Claude 不允许访客下载文件。请用 CPT Training Development 的公司账号打开，就能直接下载 PDF。");btn.textContent="下载 PDF"}
+    else{driveLinks("Action Items · "+who,k);btn.textContent="下载 PDF"}
   }catch(e){btn.textContent=e&&e.code==="declined"?"下载 PDF":"下载失败";if(e&&e.code!=="declined")$("#who").textContent="PDF："+(e.message||"未能生成")}
   setTimeout(()=>{btn.disabled=false;btn.textContent="下载 PDF"},2500);
 });
@@ -407,6 +409,18 @@ drop.addEventListener("drop",async e=>{
   ingest(out);
 });
 
+// ---------- Google Drive copies (for guest accounts) ----------
+let exp=null;
+function driveLinks(title,k){
+  const box=$("#pv"),pages=$("#pvPages");$("#pvTitle").textContent=title;box.hidden=false;document.body.style.overflow="hidden";
+  const id=exp&&exp.files&&exp.files[k];
+  if(!id||!/^[\w-]+$/.test(id)){pages.innerHTML='<div class="dlcard"><p>这个部门的 PDF 还没准备好，请稍后再试。</p></div>';return}
+  pages.innerHTML=`<div class="dlcard"><b>${esc(title)}</b><p>更新日期：${esc(fmt(exp.updated||""))}</p>
+    <a class="btn pri" href="https://drive.google.com/uc?export=download&id=${id}" target="_blank" rel="noopener">⬇ 下载 PDF</a>
+    <a class="btn" href="https://drive.google.com/file/d/${id}/view" target="_blank" rel="noopener">在 Google Drive 查看</a></div>`;
+  $("#pvClose").focus();
+}
+
 // ---------- PDF viewer ----------
 async function showPdf(title,getBuf,note){
   const box=$("#pv"),pages=$("#pvPages");$("#pvTitle").textContent=title;pages.innerHTML='<p class="empty">载入中…</p>';box.hidden=false;document.body.style.overflow="hidden";$("#pvClose").focus();
@@ -456,6 +470,7 @@ renderFilter();
       const a=document.activeElement;if(!(a&&a.closest&&a.closest("#board input[type=date]")))render();
       renderMeetings();
     },err=>{clearTimeout(timer);$("#board").innerHTML='<p class="empty">载入失败：'+esc(err&&err.message||err)+'</p>'});
+    db.doc("exports/drive").onSnapshot(sn=>{exp=sn.exists?sn.data():null},()=>{});
     db.collection("meetings").onSnapshot(snap=>{
       meetings=snap.docs.map(d=>({id:d.id,...d.data()}));
       if(!editM)renderMeetings();renderMeetOpts();
