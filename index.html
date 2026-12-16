@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CPT Action Items</title>
+<meta name="claude:search" content="A team meeting hub with two pages: a Meeting Minutes directory where minutes files (PDF or Word) are dropped in and listed by date, and an Action Items tracker grouped by department with a person in charge, a due date or status, and a completed history. Editors tick items and upload minutes; everyone else views and downloads a PDF of their own department. Also called a meeting log, follow-up board or to-do tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#141414,#ecebe6);--mute:light-dark(#66665f,#a3a29b);--plane:light-dark(#d8d8d4,#2b2b29);--line:light-dark(#e6e6e2,#33332f);--acc:#ffe600;--red:light-dark(#c8261b,#ff7a6e);--amb:light-dark(#9a6a00,#f2c14e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-mode=light]{color-scheme:light}:root[data-mode=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk","Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.btn{min-height:44px;padding:0 18px;border:2px solid var(--ink);background:transparent;border-radius:0;font-weight:600}
+.btn.pri{background:var(--ink);color:var(--bg)}
+.btn:disabled{opacity:.45;cursor:default}
+input,select{min-height:44px;font-size:16px;padding:0 10px;border:1px solid var(--line);background:var(--bg);border-radius:0}
+.empty{color:var(--mute);font-size:14px;padding:12px 0}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--plane);padding:24px 0 0}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0;font-weight:700;letter-spacing:-.02em}
+.sub{margin:6px 0 0;color:var(--mute);font-size:15px}
+.tabs{display:flex;gap:4px;margin-top:20px;overflow-x:auto}
+.tab{flex:none;min-height:48px;padding:0 20px;border:0;background:transparent;font-weight:700;font-size:16px;border-bottom:4px solid transparent}
+.tab[aria-selected=true]{background:var(--bg);border-bottom-color:var(--acc)}
+.who{font-size:13px;color:var(--mute);margin:14px 0 0}
+.hrow{display:flex;flex-wrap:wrap;gap:12px;align-items:start;justify-content:space-between}
+.mode{display:flex;border:2px solid var(--ink)}
+.mode button{min-height:40px;padding:0 12px;border:0;background:transparent;font-size:14px;font-weight:600}
+.mode button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+</style>
+<header>
+  <div class="wrap">
+    <div class="hrow"><div><h1>CPT 会议中心</h1>
+    <p class="sub">Meeting Minutes 存档 · Action Items 跟进</p></div>
+    <div class="mode" role="group" aria-label="显示模式"><button data-mode="system">跟随系统</button><button data-mode="light">☀️ 浅色</button><button data-mode="dark">🌙 深色</button></div></div>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="tabMinutes" data-go="minutes">① Meeting Minutes</button>
+      <button class="tab" role="tab" id="tabActions" data-go="actions">② Action Items</button>
+    </div>
+  </div>
+</header>
+<div class="wrap"><p class="who" id="who">正在连接…</p></div>
+
+<style>
+#vMinutes,#vActions{padding-bottom:60px}
+.drop{border:2px dashed var(--ink);padding:22px;margin:16px 0;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.drop.over{background:color-mix(in srgb,var(--acc) 35%,transparent)}
+.drop b{display:block;font-size:18px}
+.drop span{font-size:14px;color:var(--mute)}
+.drop .btns{display:flex;gap:10px;flex-wrap:wrap}
+.prog{font-size:14px;color:var(--mute);min-height:20px}
+.mtable{width:100%;border-collapse:collapse;margin-top:8px}
+.mtable th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:8px 10px;border-bottom:3px solid var(--ink)}
+.mtable td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.mtable .d{white-space:nowrap;font-weight:700}
+.mtable .t{font-weight:500}
+.mtable a{color:var(--ink);font-weight:600}
+.cnt{font-size:13px;padding:3px 8px;border:1px solid var(--line);white-space:nowrap;background:none;min-height:32px}
+.mt-edit{display:flex;gap:6px;flex-wrap:wrap}
+.mt-edit input{min-height:40px}
+.linkbtn{border:0;background:none;color:var(--mute);text-decoration:underline;min-height:40px;font-size:14px}
+@media(max-width:600px){.mtable thead{display:none}.mtable tr{display:grid;padding:10px 0;border-bottom:1px solid var(--line)}.mtable td{border:0;padding:2px 0}}
+</style>
+<main id="vMinutes" class="wrap" role="tabpanel">
+  <div class="drop" id="drop" hidden>
+    <div><b>把会议记录丢进来</b><span>拖文件或整个文件夹到这里 · 支持 PDF、Word（.docx，会自动转成 PDF）</span></div>
+    <div class="btns">
+      <label class="btn pri" style="display:inline-flex;align-items:center">选择文件<input type="file" id="fFiles" multiple accept=".pdf,.docx" hidden></label>
+      <label class="btn" style="display:inline-flex;align-items:center">选择文件夹<input type="file" id="fFolder" webkitdirectory multiple hidden></label>
+    </div>
+  </div>
+  <p class="prog" id="prog"></p>
+  <table class="mtable">
+    <thead><tr><th>日期</th><th>会议</th><th>文件</th><th>Action Items</th><th></th></tr></thead>
+    <tbody id="mlist"><tr><td colspan="5" class="empty">载入中…</td></tr></tbody>
+  </table>
+</main>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between;padding-top:18px}
+.stats{display:flex;gap:28px;flex-wrap:wrap}
+.stat b{display:block;font-size:30px;line-height:1}
+.stat span{font-size:13px;color:var(--mute)}
+.stat.hot b{color:var(--red)}
+.pdfbox{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.filter{display:flex;gap:8px;overflow-x:auto;padding:16px 0 4px}
+.chip{flex:none;min-height:40px;padding:0 14px;border:1px solid var(--line);background:var(--bg);border-radius:20px;font-size:14px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+section.blk{margin-top:26px}
+.bh{display:flex;align-items:baseline;gap:12px;border-bottom:3px solid var(--ink);padding-bottom:6px;flex-wrap:wrap}
+.bh h2{margin:0;font-size:22px}
+.bh .pic{color:var(--mute);font-size:14px}
+.bh .n{margin-left:auto;font-size:14px;color:var(--mute)}
+ul.items{list-style:none;margin:0;padding:0}
+li.it{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+li.it .t{font-weight:500}
+li.it .m{font-size:13px;color:var(--mute)}
+li.it.isdone .t{text-decoration:line-through;color:var(--mute)}
+.ck{width:44px;height:44px;display:grid;place-items:center}
+.ck input{width:24px;height:24px;min-height:0;accent-color:#141414;margin:0}
+.ck input:disabled{cursor:not-allowed}
+.right{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:end}
+.due{font-size:14px;font-weight:600;white-space:nowrap}
+.due.late{color:var(--red)}
+.due.soon{color:var(--amb)}
+.tag{font-size:12px;padding:3px 8px;border:1px solid var(--line);white-space:nowrap}
+.duebox{display:flex;gap:6px;flex-wrap:wrap}
+.duebox select{min-width:120px}
+.hist{margin:8px 0 4px;border-left:4px solid var(--acc);padding-left:12px}
+.hist summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--mute)}
+#addWrap{margin-top:40px;border-top:3px solid var(--ink);padding-top:10px}
+#addWrap summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;font-size:18px}
+#addPanel{padding:14px 0;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+#addPanel label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+#addPanel .full{grid-column:1/-1}
+.row-actions{display:flex;gap:10px;grid-column:1/-1}
+@media(max-width:600px){li.it{grid-template-columns:44px minmax(0,1fr)}li.it .right{grid-column:2;justify-content:start}}
+body.pdf{--bg:#fff;--ink:#141414;--mute:#55554f;--line:#ddd;--plane:#ececea;--red:#c8261b;--amb:#9a6a00;color-scheme:light}
+</style>
+<main id="vActions" class="wrap" role="tabpanel" hidden>
+  <div class="top">
+    <div class="stats">
+      <div class="stat"><b id="sTodo">–</b><span>待完成</span></div>
+      <div class="stat hot"><b id="sLate">–</b><span>已过期</span></div>
+      <div class="stat"><b id="sDone">–</b><span>已完成（累计）</span></div>
+    </div>
+    <div class="pdfbox">
+      <select id="pdfDept" aria-label="下载哪个部门"></select>
+      <button class="btn" id="pdfBtn">下载 PDF</button>
+    </div>
+  </div>
+  <div class="filter" id="filter" role="toolbar" aria-label="按部门筛选"></div>
+  <div id="board"><p class="empty">载入中…</p></div>
+  <details id="addWrap" hidden>
+    <summary>＋ 新增事项（一般由 Claude 从会议记录自动加入）</summary>
+    <form id="addPanel">
+      <label class="full">事项<input id="fTitle" required placeholder="要做的事情"></label>
+      <label>部门 / PIC<select id="fDept"></select></label>
+      <label>Due Date<span class="duebox" id="fDue"></span></label>
+      <label>来自哪场会议<select id="fMeet"></select></label>
+      <div class="row-actions"><button class="btn pri" type="submit">加入</button></div>
+    </form>
+  </details>
+  <p class="empty" style="margin-top:24px">权限：只有 Emily How 与 Kehliang Lim 可以打勾、改日期、上传会议记录；其他人可以查看，并下载自己部门的 PDF。</p>
+</main>
+
+<style>
+#pv{position:fixed;inset:0;z-index:50;background:rgba(10,10,10,.72);display:flex;flex-direction:column}
+#pv[hidden]{display:none}
+#pv .bar{display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--bg);padding:10px 20px}
+#pv .bar b{font-size:16px}
+#pvPages{flex:1;overflow:auto;padding:20px;display:flex;flex-direction:column;align-items:center;gap:14px}
+#pvPages canvas{background:#fff;max-width:100%;height:auto;box-shadow:0 2px 12px rgba(0,0,0,.4)}
+#pvPages .empty{color:#eee}
+</style>
+<div id="pv" hidden role="dialog" aria-modal="true" aria-labelledby="pvTitle"><div class="bar"><b id="pvTitle"></b><button class="btn" id="pvClose">关闭</button></div><div id="pvPages"></div></div>
+
+<script>
+{
+const DEPTS=[
+ {k:"sales",n:"Sales Department",p:"Emily How"},
+ {k:"mkt",n:"Marketing Department",p:"Jaylyne Wong"},
+ {k:"ops",n:"Operation",p:"Kehliang Lim"},
+ {k:"event",n:"Event & Trainer Department",p:"Shushan Lim"},
+ {k:"yj",n:"Director",p:"YJ Lim"}
+];
+const STAT=["Pending","In progress","TBC"];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+const isDate=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||"");
+const fmt=v=>{if(!isDate(v))return v||"Pending";const[y,m,d]=v.split("-");return d+"/"+m+"/"+y};
+const tagOf=v=>isDate(v)?v.slice(8,10)+"/"+v.slice(5,7):"";
+const dayDiff=v=>{const[y,m,d]=v.split("-").map(Number);const a=new Date(y,m-1,d),t=new Date();t.setHours(0,0,0,0);return Math.round((a-t)/864e5)};
+
+let db=null,assets=null,canEdit=false,tasks=[],meetings=[],filter="all",editM=null;const openH=new Set();
+
+// ---------- display mode ----------
+function setMode(m){if(m==="light"||m==="dark")document.documentElement.dataset.mode=m;else delete document.documentElement.dataset.mode;
+  document.querySelectorAll(".mode button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===(m||"system")));
+  try{localStorage.setItem("cpt-mode",m||"system")}catch(_){}}
+let savedMode="system";try{savedMode=localStorage.getItem("cpt-mode")||"system"}catch(_){}
+setMode(savedMode);
+document.querySelector(".mode").addEventListener("click",e=>{const b=e.target.closest("[data-mode]");if(b)setMode(b.dataset.mode)});
+
+// ---------- tabs ----------
+function show(v){const a=v==="actions";$("#vActions").hidden=!a;$("#vMinutes").hidden=a;$("#tabActions").setAttribute("aria-selected",a);$("#tabMinutes").setAttribute("aria-selected",!a)}
+function route(){show(location.hash==="#actions"?"actions":"minutes")}
+document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!b)return;location.hash=b.dataset.go;route()});
+addEventListener("hashchange",route);route();
+
+// ---------- action items ----------
+function dueControl(id,val){
+  const date=isDate(val);
+  return `<span class="duebox"><select data-due="${esc(id)}" aria-label="Due Date">
+    ${STAT.map(s=>`<option ${val===s?"selected":""}>${s}</option>`).join("")}
+    <option value="__date" ${date?"selected":""}>选择日期…</option></select>
+    <input type="date" data-date="${esc(id)}" value="${date?esc(val):""}" ${date?"":"hidden"} aria-label="日期"></span>`;
+}
+function dueLabel(t){
+  const v=t.due||"Pending";
+  if(t.done)return `<span class="due">完成 ${esc(fmt(t.doneAt||""))}</span>`;
+  if(!isDate(v))return `<span class="tag">${esc(v)}</span>`;
+  const dd=dayDiff(v);const c=dd<0?"late":dd<=3?"soon":"";
+  const extra=dd<0?` · 过期 ${-dd} 天`:dd===0?" · 今天":"";
+  return `<span class="due ${c}">${esc(fmt(v))}${extra}</span>`;
+}
+function item(t,ro){
+  const ed=canEdit&&!ro;
+  const right=(!t.done&&ed)?dueControl(t.id,t.due||"Pending")+dueLabel(t):dueLabel(t);
+  const meta=[t.pic?"PIC："+t.pic:"",t.meeting?"会议："+t.meeting:"",t.done&&isDate(t.due)?"原 Due："+fmt(t.due):""].filter(Boolean).join(" · ");
+  return `<li class="it ${t.done?"isdone":""}">
+   <label class="ck"><input type="checkbox" data-ck="${esc(t.id)}" ${t.done?"checked":""} ${ed?"":"disabled"} aria-label="完成"></label>
+   <div><div class="t">${esc(t.title)}</div>${meta?`<div class="m">${esc(meta)}</div>`:""}</div>
+   <div class="right">${right}</div></li>`;
+}
+function sortPending(a,b){
+  const da=isDate(a.due),dbb=isDate(b.due);
+  if(da&&dbb)return a.due<b.due?-1:a.due>b.due?1:0;
+  if(da!==dbb)return da?-1:1;
+  return STAT.indexOf(a.due||"Pending")-STAT.indexOf(b.due||"Pending");
+}
+const live=()=>tasks.filter(t=>!t.cancelled);
+function deptHTML(d,{ro=false,openAll=false}={}){
+  const mine=live().filter(t=>t.dept===d.k);
+  const ds=mine.filter(t=>!t.done).sort(sortPending);
+  const dn=mine.filter(t=>t.done).sort((a,b)=>(b.doneAt||"").localeCompare(a.doneAt||""));
+  return `<section class="blk"><div class="bh"><h2>${esc(d.n)}</h2><span class="pic">PIC：${esc(d.p)}</span><span class="n">待完成 ${ds.length} · 已完成 ${dn.length}</span></div>
+    ${ds.length?`<ul class="items">${ds.map(t=>item(t,ro)).join("")}</ul>`:`<p class="empty">暂无待完成事项。</p>`}
+    ${dn.length?`<details class="hist" data-k="${d.k}" ${openAll||openH.has(d.k)?"open":""}><summary>✅ 已完成 ${dn.length} 项 · 历史记录</summary><ul class="items">${dn.map(t=>item(t,ro)).join("")}</ul></details>`:""}</section>`;
+}
+function render(){
+  const depts=DEPTS.filter(d=>filter==="all"||d.k===filter);
+  $("#board").innerHTML=depts.map(d=>deptHTML(d)).join("");
+  const all=live().filter(t=>filter==="all"||t.dept===filter);
+  $("#sTodo").textContent=all.filter(t=>!t.done).length;
+  $("#sLate").textContent=all.filter(t=>!t.done&&isDate(t.due)&&dayDiff(t.due)<0).length;
+  $("#sDone").textContent=all.filter(t=>t.done).length;
+}
+function renderFilter(){
+  const opts=[{k:"all",n:"全部"},...DEPTS.map(d=>({k:d.k,n:d.p}))];
+  $("#filter").innerHTML=opts.map(o=>`<button class="chip" data-f="${o.k}" aria-pressed="${filter===o.k}">${esc(o.n)}</button>`).join("");
+}
+function renderPdfOpts(){
+  const opts=DEPTS.map(d=>`<option value="${d.k}">${esc(d.n.replace(" Department",""))} — ${esc(d.p)}</option>`).join("")+(canEdit?`<option value="all">全部部门</option>`:"");
+  $("#pdfDept").innerHTML=opts;
+  $("#pdfDept").value=filter!=="all"?filter:DEPTS[0].k;
+}
+async function save(id,patch){
+  if(!db)return;
+  try{await db.doc("tasks/"+id).update(patch)}catch(e){$("#who").textContent="保存失败，请稍后再试（"+(e.message||e)+"）"}
+}
+$("#filter").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(!b)return;filter=b.dataset.f;renderFilter();render();if(filter!=="all")$("#pdfDept").value=filter});
+$("#board").addEventListener("toggle",e=>{const d=e.target;if(d.classList&&d.classList.contains("hist")){d.open?openH.add(d.dataset.k):openH.delete(d.dataset.k)}},true);
+$("#board").addEventListener("change",e=>{
+  const t=e.target;
+  if(t.dataset.ck){const on=t.checked;save(t.dataset.ck,{done:on,doneAt:on?today():""})}
+  else if(t.dataset.due){if(t.value==="__date"){const di=t.parentNode.querySelector("input[type=date]");di.hidden=false;di.focus();try{di.showPicker()}catch(_){}}else save(t.dataset.due,{due:t.value})}
+  else if(t.dataset.date){if(t.value)save(t.dataset.date,{due:t.value})}
+});
+
+// add form
+$("#fDept").innerHTML=DEPTS.map(d=>`<option value="${d.k}">${esc(d.n)} — ${esc(d.p)}</option>`).join("");
+$("#fDue").innerHTML=dueControl("new","Pending").replace(/^<span class="duebox">|<\/span>$/g,"");
+$("#fDue").addEventListener("change",e=>{if(e.target.tagName==="SELECT"){const di=$("#fDue input");di.hidden=e.target.value!=="__date";if(!di.hidden){di.focus();try{di.showPicker()}catch(_){}}}});
+function renderMeetOpts(){$("#fMeet").innerHTML=`<option value="">（不指定）</option>`+sortedMeetings().map(m=>`<option value="${esc(m.tag||tagOf(m.date))}">${esc(fmt(m.date))} · ${esc(m.title)}</option>`).join("")}
+$("#addPanel").addEventListener("submit",async e=>{
+  e.preventDefault();if(!db)return;
+  const sel=$("#fDue select").value,dv=$("#fDue input").value;
+  const due=sel==="__date"?(dv||"Pending"):sel;
+  const id="t"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const data={title:$("#fTitle").value.trim(),dept:$("#fDept").value,due,meeting:$("#fMeet").value,done:false,doneAt:"",createdAt:today()};
+  if(!data.title)return;
+  try{await db.doc("tasks/"+id).set(data);$("#fTitle").value=""}catch(err){$("#who").textContent="新增失败："+(err.message||err)}
+});
+
+// ---------- PDF ----------
+function loadScript(src){return new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+async function pdfLibs(){
+  if(!window.html2canvas)await loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
+  if(!window.jspdf)await loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
+}
+async function nodeToPdf(html){
+  await pdfLibs();
+  document.body.classList.add("pdf");
+  const area=document.createElement("div");area.style.cssText="position:absolute;left:-10000px;top:0;width:900px;background:#fff;color:#141414;padding:28px;font:15px/1.6 'Hanken Grotesk','Noto Sans SC',sans-serif";
+  area.innerHTML=html;document.body.appendChild(area);
+  try{
+    const canvas=await html2canvas(area,{scale:2,backgroundColor:"#fff"});
+    const {jsPDF}=window.jspdf;const pdf=new jsPDF({unit:"pt",format:"a4"});
+    const pw=pdf.internal.pageSize.getWidth(),ph=pdf.internal.pageSize.getHeight(),m=24;
+    const w=pw-m*2,pxPerPt=canvas.width/w,sliceH=Math.floor((ph-m*2)*pxPerPt);
+    for(let y=0,p=0;y<canvas.height;y+=sliceH,p++){
+      const c=document.createElement("canvas");c.width=canvas.width;c.height=Math.min(sliceH,canvas.height-y);
+      c.getContext("2d").drawImage(canvas,0,-y);
+      if(p)pdf.addPage();pdf.addImage(c.toDataURL("image/jpeg",.9),"JPEG",m,m,w,c.height/pxPerPt);
+    }
+    return pdf.output("blob");
+  }finally{area.remove();document.body.classList.remove("pdf")}
+}
+$("#pdfBtn").addEventListener("click",async()=>{
+  const btn=$("#pdfBtn");btn.disabled=true;btn.textContent="生成中…";
+  try{
+    const dl=await claude.use("downloads");
+    if(!dl)throw{message:"这里不能下载，请在 claude.ai 打开此页面"};
+    const k=$("#pdfDept").value;const depts=k==="all"?DEPTS:DEPTS.filter(d=>d.k===k);
+    const who=k==="all"?"全部部门":depts[0].n.replace(" Department","")+" - "+depts[0].p;
+    const html=`<h1 style="font-size:30px;margin:0">Action Items · ${esc(who)}</h1><p style="color:#555;margin:6px 0 0">CPT Training · 生成日期 ${fmt(today())}</p>`+depts.map(d=>deptHTML(d,{ro:true,openAll:true})).join("");
+    const blob=await nodeToPdf(html);
+    await dl.save({filename:"CPT Action Items - "+who+" - "+today()+".pdf",data:blob});
+    btn.textContent="已下载 ✓";
+  }catch(e){btn.textContent=e&&e.code==="declined"?"下载 PDF":"下载失败";if(e&&e.code!=="declined")$("#who").textContent="PDF："+(e.message||"未能生成")}
+  setTimeout(()=>{btn.disabled=false;btn.textContent="下载 PDF"},2500);
+});
+
+// ---------- meeting minutes ----------
+const sortedMeetings=()=>meetings.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+function guessDate(name){
+  let m=name.match(/(20\d{2})[-_.]?(\d{2})[-_.]?(\d{2})/);if(m)return `${m[1]}-${m[2]}-${m[3]}`;
+  m=name.match(/(\d{1,2})[\s\-_./]+(\d{1,2})[\s\-_./]+(20\d{2})/);if(m)return `${m[3]}-${pad(m[2])}-${pad(m[1])}`;
+  return today();
+}
+const cleanTitle=n=>n.replace(/\.[^.]+$/,"").replace(/[_]+/g," ").replace(/\b20\d{6}\b|\b20\d{2}[-.]\d{2}[-.]\d{2}\b|\b\d{1,2}[\s\-./]+\d{1,2}[\s\-./]+20\d{2}\b/g,"").replace(/\b(updated|final)\b/gi,"").replace(/[\s\-–—|·]+$/,"").replace(/\s{2,}/g," ").trim()||"会议记录";
+function renderMeetings(){
+  const ms=sortedMeetings();
+  if(!ms.length){$("#mlist").innerHTML=`<tr><td colspan="5" class="empty">还没有会议记录。${canEdit?"把文件拖进上面的框里开始。":""}</td></tr>`;return}
+  $("#mlist").innerHTML=ms.map(m=>{
+    const tag=m.tag||tagOf(m.date);const n=live().filter(t=>t.meeting===tag);const done=n.filter(t=>t.done).length;
+    const file=m.fileId?`<button class="cnt" data-open="${esc(m.id)}">📄 打开</button> <button class="cnt" data-dl="${esc(m.id)}">下载</button>`:`<span class="empty">无文件</span>`;
+    if(editM===m.id)return `<tr><td colspan="5"><form class="mt-edit" data-em="${esc(m.id)}"><input type="date" name="d" value="${esc(m.date)}" aria-label="日期"><input name="t" value="${esc(m.title)}" aria-label="会议名称" style="flex:1"><button class="btn pri">保存</button><button class="btn" type="button" data-cancel>取消</button></form></td></tr>`;
+    return `<tr><td class="d">${esc(fmt(m.date))}</td><td class="t">${esc(m.title)}</td><td>${file}</td>
+      <td>${n.length?`<button class="cnt" data-see="${esc(tag)}">${n.length} 项 · 完成 ${done}</button>`:`<span class="empty">—</span>`}</td>
+      <td>${canEdit?`<button class="linkbtn" data-edit="${esc(m.id)}">改名称/日期</button>`:""}</td></tr>`}).join("");
+}
+$("#mlist").addEventListener("click",e=>{
+  const o=e.target.closest("[data-open]");if(o){openPdf(meetings.find(m=>m.id===o.dataset.open));return}
+  const d=e.target.closest("[data-dl]");if(d){dlPdf(meetings.find(m=>m.id===d.dataset.dl),d);return}
+  if(e.target.closest("[data-see]")){location.hash="actions";route();return}
+  const ed=e.target.closest("[data-edit]");if(ed){editM=ed.dataset.edit;renderMeetings();return}
+  if(e.target.closest("[data-cancel]")){editM=null;renderMeetings()}
+});
+$("#mlist").addEventListener("submit",async e=>{
+  e.preventDefault();const f=e.target;const id=f.dataset.em;
+  try{await db.doc("meetings/"+id).update({date:f.d.value,tag:tagOf(f.d.value),title:f.t.value.trim()||"会议记录"});editM=null;renderMeetings()}catch(err){$("#prog").textContent="保存失败："+(err.message||err)}
+});
+
+async function docxToPdf(file){
+  await loadScript("https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js");
+  await loadScript("https://cdn.jsdelivr.net/npm/dompurify@3.5.0/dist/purify.min.js");
+  const r=await window.mammoth.convertToHtml({arrayBuffer:await file.arrayBuffer()});
+  const clean=window.DOMPurify.sanitize(r.value,{FORBID_TAGS:["style","form","input","button","textarea","select","img"],FORBID_ATTR:["style"]});
+  return nodeToPdf(`<style>table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:4px 6px;font-size:13px}h1,h2,h3{margin:14px 0 6px}</style>`+clean);
+}
+async function ingest(files){
+  if(!assets||!db){$("#prog").textContent="只有 Emily / Kehliang 可以上传。";return}
+  const list=[...files].filter(f=>/\.(pdf|docx)$/i.test(f.name));
+  if(!list.length){$("#prog").textContent="没有找到 PDF 或 .docx 文件。";return}
+  let ok=0;
+  for(const [i,f] of list.entries()){
+    $("#prog").textContent=`上传中 ${i+1}/${list.length}：${f.name}`;
+    try{
+      const isDocx=/\.docx$/i.test(f.name);
+      const blob=isDocx?await docxToPdf(f):f;
+      const up=await assets.upload(blob,{type:"application/pdf"});
+      const date=guessDate(f.name);
+      const id="m"+date.replace(/-/g,"")+"-"+Math.random().toString(36).slice(2,6);
+      await db.doc("meetings/"+id).set({title:cleanTitle(f.name),date,tag:tagOf(date),fileId:up.id,fileName:f.name.replace(/\.docx$/i,".pdf"),origName:f.name,addedAt:today()});
+      ok++;
+    }catch(e){$("#prog").textContent=`「${f.name}」上传失败：${e.message||e.code||e}`;await new Promise(r=>setTimeout(r,1500))}
+  }
+  $("#prog").textContent=`完成：已加入 ${ok} 份会议记录。日期是从文件名猜的，不对可以点「改名称/日期」。`;
+}
+$("#fFiles").addEventListener("change",e=>{ingest(e.target.files);e.target.value=""});
+$("#fFolder").addEventListener("change",e=>{ingest(e.target.files);e.target.value=""});
+const drop=$("#drop");
+drop.addEventListener("dragover",e=>{e.preventDefault();drop.classList.add("over")});
+drop.addEventListener("dragleave",()=>drop.classList.remove("over"));
+drop.addEventListener("drop",async e=>{
+  e.preventDefault();drop.classList.remove("over");
+  const out=[];
+  const walk=async en=>{if(!en)return;if(en.isFile){await new Promise(r=>en.file(f=>{out.push(f);r()},r))}else if(en.isDirectory){const rd=en.createReader();let batch;do{batch=await new Promise(r=>rd.readEntries(r,()=>r([])));for(const c of batch)await walk(c)}while(batch.length)}};
+  const items=[...(e.dataTransfer.items||[])];
+  if(items.length&&items[0].webkitGetAsEntry){const ents=items.map(it=>it.webkitGetAsEntry());for(const en of ents)await walk(en)}else out.push(...e.dataTransfer.files);
+  ingest(out);
+});
+
+// ---------- PDF viewer ----------
+async function openPdf(m){
+  if(!m)return;const box=$("#pv"),pages=$("#pvPages");$("#pvTitle").textContent=fmt(m.date)+" · "+m.title;pages.innerHTML='<p class="empty">载入中…</p>';box.hidden=false;document.body.style.overflow="hidden";$("#pvClose").focus();
+  try{
+    await loadScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js");
+    const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    const buf=await (await fetch("/_blob/"+m.fileId)).arrayBuffer();
+    const doc=await lib.getDocument({data:buf}).promise;pages.innerHTML="";
+    const w=Math.min(pages.clientWidth||800,900);
+    for(let i=1;i<=doc.numPages;i++){
+      const pg=await doc.getPage(i);const v0=pg.getViewport({scale:1});const sc=w/v0.width*(devicePixelRatio||1);const vp=pg.getViewport({scale:sc});
+      const c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;c.style.width=w+"px";c.setAttribute("aria-label","第 "+i+" 页");
+      pages.appendChild(c);await pg.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;
+    }
+  }catch(e){pages.innerHTML='<p class="empty">这份 PDF 在这里显示不了，请按「下载」打开。（'+esc(e.message||e)+'）</p>'}
+}
+function closePdf(){$("#pv").hidden=true;document.body.style.overflow=""}
+$("#pvClose").addEventListener("click",closePdf);
+addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#pv").hidden)closePdf()});
+async function dlPdf(m,btn){
+  if(!m)return;
+  try{const dl=await claude.use("downloads");if(!dl)throw{message:"这里不能下载，请在 claude.ai 打开此页面"};
+    const blob=await (await fetch("/_blob/"+m.fileId)).blob();
+    await dl.save({filename:(m.fileName||"Meeting Minutes "+m.date+".pdf").replace(/[\\/:*?"<>|]/g," "),data:blob});
+  }catch(e){if(e&&e.code!=="declined")$("#prog").textContent="下载失败："+(e.message||e.code||e)}
+}
+
+renderFilter();
+
+(async()=>{
+  const timer=setTimeout(()=>{$("#who").textContent="连接较慢，请稍候或重新打开页面。"},10000);
+  try{
+    db=await claude.use("db");
+    const user=await claude.use("user");
+    canEdit=user?((await user.canEdit())||(await user.isOwner())):false;
+    if(canEdit)assets=await claude.use("assets");
+    $("#who").textContent=canEdit?"你可以上传会议记录、打勾、改 Due Date。":"只读：可以查看，并下载自己部门的 PDF。打勾由 Emily How / Kehliang Lim 负责。";
+    $("#drop").hidden=!assets;$("#addWrap").hidden=!canEdit;
+    renderPdfOpts();
+    if(!db){clearTimeout(timer);$("#board").innerHTML='<p class="empty">请登录 claude.ai 查看。</p>';$("#mlist").innerHTML="";return}
+    db.collection("tasks").onSnapshot(snap=>{
+      clearTimeout(timer);
+      tasks=snap.docs.map(d=>({id:d.id,...d.data()}));
+      const a=document.activeElement;if(!(a&&a.closest&&a.closest("#board input[type=date]")))render();
+      renderMeetings();
+    },err=>{clearTimeout(timer);$("#board").innerHTML='<p class="empty">载入失败：'+esc(err&&err.message||err)+'</p>'});
+    db.collection("meetings").onSnapshot(snap=>{
+      meetings=snap.docs.map(d=>({id:d.id,...d.data()}));
+      if(!editM)renderMeetings();renderMeetOpts();
+    },()=>{});
+  }catch(e){clearTimeout(timer);$("#who").textContent="连接失败："+(e.message||e)}
+})();
+}
+</script>
+</body>
+</html>
