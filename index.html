@@ -272,7 +272,7 @@ function renderPdfOpts(){
 }
 async function save(id,patch){
   if(!db)return;
-  try{await db.doc("tasks/"+id).update(patch)}catch(e){$("#who").textContent="保存失败，请稍后再试（"+(e.message||e)+"）"}
+  try{await db.doc("tasks/"+id).update(patch)}catch(e){$("#who").textContent="⚠️ 保存失败：这个账号可能没有编辑权限（"+(e.message||e.code||e)+"）";render()}
 }
 $("#filter").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(!b)return;filter=b.dataset.f;renderFilter();render();if(filter!=="all")$("#pdfDept").value=filter});
 $("#board").addEventListener("toggle",e=>{const d=e.target;if(d.classList&&d.classList.contains("hist")){d.open?openH.add(d.dataset.k):openH.delete(d.dataset.k)}},true);
@@ -442,9 +442,11 @@ renderFilter();
   try{
     db=await claude.use("db");
     const user=await claude.use("user");
-    canEdit=user?((await user.canEdit())||(await user.isOwner())):false;
-    if(canEdit)assets=await claude.use("assets");
-    $("#who").textContent=canEdit?"你可以上传会议记录、打勾、改 Due Date。":"只读：可以查看，并下载自己部门的 PDF。打勾由 Emily How / Kehliang Lim 负责。";
+    let own=false,ce=null,w=null;
+    if(user){try{own=await user.isOwner()}catch(_){}try{ce=await user.canEdit()}catch(_){}try{w=await user.can("data.write")}catch(_){}}
+    assets=await claude.use("assets");
+    canEdit=own||ce===true||w===true||!!assets||(user&&ce==null&&w==null);
+    $("#who").textContent=canEdit?"✏️ 编辑模式：你可以上传会议记录、打勾、改 Due Date。":"👀 只读模式：可以查看，并下载自己部门的 PDF。打勾和改日期由 Emily How / Kehliang Lim 负责。";
     $("#drop").hidden=!assets;$("#addWrap").hidden=!canEdit;
     renderPdfOpts();
     if(!db){clearTimeout(timer);$("#board").innerHTML='<p class="empty">请登录 claude.ai 查看。</p>';$("#mlist").innerHTML="";return}
