@@ -40,7 +40,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page()
     for k,n,pic in DEPTS:
         mine=[t for t in tasks if t.get("dept")==k and not t.get("cancelled")]
-        todo=sorted([t for t in mine if not t.get("done")],key=key); done=sorted([t for t in mine if t.get("done")],key=lambda t:t.get("doneAt",""),reverse=True)
+        todo=sorted([t for t in mine if not t.get("archived")],key=key); done=sorted([t for t in mine if t.get("archived")],key=lambda t:t.get("archivedAt",t.get("doneAt","")),reverse=True)
         body=f'<div class="bar"></div><div class="ey">CPT DEVELOPMENT · UNLEASH BUSINESS POTENTIAL</div><h1>Action Items · {e(n)}</h1><p class="sub">PIC：{e(pic)} · 待完成 {len(todo)} · 已完成 {len(done)} · 更新日期 {fmt(today.isoformat())}</p>'
         body+="<h2>待完成</h2>"+(f"<table>{''.join(map(row,todo))}</table>" if todo else '<p class="empty">暂无待完成事项。</p>')
         body+="<h3>✅ 已完成 · 历史记录</h3>"+(f"<table>{''.join(map(row,done))}</table>" if done else '<p class="empty">还没有完成的事项。</p>')
