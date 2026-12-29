@@ -9,6 +9,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
+#finalBar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 18px}
+#finalBar .final{font-size:15px;padding:12px 20px}
+#finalBar .armed{background:#c0392b;border-color:#c0392b;color:#fff}
+#finalBar .fhint{font-size:13px;opacity:.7}
+
 :root{color-scheme:light dark;--bg:light-dark(#fff,#15171e);--ink:light-dark(#141414,#ecebe6);--mute:light-dark(#66665f,#a3a29b);--plane:light-dark(#eef1f7,#1f2330);--line:light-dark(#e6e6e2,#2c3040);--acc:#d7e443;--navy:#2c46b5;--sky:#6db3e2;--brand:linear-gradient(90deg,#2c46b5,#6db3e2 55%,#d7e443);--red:light-dark(#c8261b,#ff7a6e);--amb:light-dark(#9a6a00,#f2c14e)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 html[data-mode=light]{color-scheme:light!important;--bg:#fff;--ink:#141414;--mute:#66665f;--plane:#eef1f7;--line:#e6e6e2;--red:#c8261b;--amb:#9a6a00}
@@ -198,6 +203,7 @@ body.pdf{--bg:#fff;--ink:#141414;--mute:#55554f;--line:#ddd;--plane:#ececea;--re
     </div>
   </div>
   <div class="filter" id="filter" role="toolbar" aria-label="按部门筛选"></div>
+  <div id="finalBar" hidden></div>
   <div id="board"><p class="empty">载入中…</p></div>
   <details id="addWrap" hidden>
     <summary>＋ 新增事项（一般由 Claude 从会议记录自动加入）</summary>
@@ -209,7 +215,7 @@ body.pdf{--bg:#fff;--ink:#141414;--mute:#55554f;--line:#ddd;--plane:#ececea;--re
       <div class="row-actions"><button class="btn pri" type="submit">加入</button></div>
     </form>
   </details>
-  <p class="empty" id="permNote" hidden style="margin-top:24px">流程：同事做完自己的事项可以打勾 → 显示「待会议确认」→ 开会报告后，Emily / Kehliang 按「会议已确认」移到历史。改日期、上传会议记录只有 Emily / Kehliang 可以。</p>
+  <p class="empty" id="permNote" hidden style="margin-top:24px">流程：同事做完自己的事项可以打勾 → 显示「待会议确认」→ 开会报告后，Emily / Kehliang 按最上面一个「会议已确认（全部部门）」，全部已勾事项一次移到历史。改日期、上传会议记录只有 Emily / Kehliang 可以。</p>
 </main>
 
 <style>
@@ -351,7 +357,6 @@ function deptHTML(d,{ro=false,openAll=false}={}){
   const nTick=open.filter(isTicked).length;
   const dn=mine.filter(t=>t.archived).sort((a,b)=>(b.archivedAt||b.doneAt||"").localeCompare(a.archivedAt||a.doneAt||""));
   return `<section class="blk"><div class="bh"><h2>${esc(d.n)}</h2><span class="pic">PIC：${esc(d.p)}</span><span class="n">待完成 ${ds.length-nTick} · 待确认 ${nTick} · 已完成 ${dn.length}</span></div>
-    ${canEdit&&!ro&&nTick?`<button class="btn confirm" data-arch="${d.k}">✅ 会议已确认：把 ${nTick} 项移到历史</button>`:""}
     ${ds.length?`<ul class="items">${ds.map(t=>item(t,ro)).join("")}</ul>`:`<p class="empty">暂无待完成事项。</p>`}
     ${dn.length?`<details class="hist" data-k="${d.k}" ${openAll||openH.has(d.k)?"open":""}><summary>✅ 已完成 ${dn.length} 项 · 历史记录</summary><ul class="items">${dn.map(t=>item(t,ro)).join("")}</ul></details>`:""}</section>`;
 }
@@ -363,7 +368,23 @@ function render(){
   $("#sWait").textContent=all.filter(t=>!t.archived&&isTicked(t)).length;
   $("#sLate").textContent=all.filter(t=>!t.archived&&!isTicked(t)&&isDate(t.due)&&dayDiff(t.due)<0).length;
   $("#sDone").textContent=all.filter(t=>t.archived).length;
+  renderFinal();
 }
+let finalArm=0,finalBusy=false;
+function renderFinal(){
+  const fb=$("#finalBar");const n=live().filter(t=>!t.archived&&isTicked(t)).length;
+  if(!canEdit||(!n&&!finalBusy)){fb.hidden=true;fb.innerHTML="";return}
+  fb.hidden=false;
+  fb.innerHTML=finalBusy?`<button class="btn confirm final" disabled>处理中…</button>`
+    :finalArm>Date.now()?`<button class="btn confirm final armed" data-final="go">⚠️ 再按一次：确认全部 ${n} 项已在会议上完成</button><span class="fhint">5 秒内没按会自动取消</span>`
+    :`<button class="btn confirm final" data-final="arm">✅ 会议已确认（全部部门）· ${n} 项移到历史</button><span class="fhint">开完会按一次就好</span>`;
+}
+$("#finalBar").addEventListener("click",async e=>{
+  const b=e.target.closest("[data-final]");if(!b||!canEdit)return;
+  if(b.dataset.final==="arm"){finalArm=Date.now()+5000;renderFinal();setTimeout(renderFinal,5100);return}
+  finalArm=0;finalBusy=true;renderFinal();
+  try{await archiveAll()}finally{finalBusy=false;render()}
+});
 function renderFilter(){
   const opts=[{k:"all",n:"全部"},...DEPTS.map(d=>({k:d.k,n:d.s}))];
   $("#filter").innerHTML=opts.map(o=>`<button class="chip" data-f="${o.k}" aria-pressed="${filter===o.k}">${esc(o.n)}</button>`).join("");
@@ -392,9 +413,10 @@ async function tick(id,on){
     if(!on&&canEdit){const t=tasks.find(x=>x.id===id);if(t&&t.done)await db.doc("tasks/"+id).update({done:false,doneAt:""})}
   }catch(e){$("#who").hidden=false;$("#who").textContent="⚠️ 保存失败：这个账号没有打勾的权限（"+(e.message||e.code||e)+"）";render()}
 }
+async function archiveAll(){return archiveDept(null)}
 async function archiveDept(k){
   if(!db||!canEdit)return;
-  const list=live().filter(t=>t.dept===k&&!t.archived&&isTicked(t));
+  const list=live().filter(t=>(k==null||t.dept===k)&&!t.archived&&isTicked(t));
   for(const t of list){try{await db.doc("tasks/"+t.id).update({archived:true,archivedAt:today(),done:true,doneAt:tickAt(t)||today()})}catch(e){$("#who").textContent="⚠️ 移到历史失败："+(e.message||e)}}
 }
 $("#board").addEventListener("click",e=>{const b=e.target.closest("[data-arch]");if(b){b.disabled=true;archiveDept(b.dataset.arch)}});

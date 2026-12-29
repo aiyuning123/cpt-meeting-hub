@@ -54,4 +54,5 @@ CPT Training 团队的会议跟进小工具：**会议记录存档 + 各部门 A
 - **2026-12-16** v3.8：链接预览封面图（thumb.png，带 CPT logo）
 - **2026-12-16** v3.9：打开封面动画「Every dream needs a team」；编辑者可删除会议记录；查看者 / 评论者看不到编辑相关的提示和功能
 - **2026-12-28** v4.0：同事可自己打勾（显示「待会议确认」），会后由编辑者按「会议已确认」移到历史；会议记录可连接 Google Doc（可编辑的工作文件）
-- **2026-12-29** v4.1：筛选按钮改为部门（Sales / Marketing / Operation / Event and Training / YJ Lim）；部门 PDF 显示「待会议确认」
+- **2026-12-29** v4.2 — 一个「会议已确认（全部部门）」按钮，按两次确认，全部已勾事项一次移到历史
+- v4.1：筛选按钮改为部门（Sales / Marketing / Operation / Event and Training / YJ Lim）；部门 PDF 显示「待会议确认」
