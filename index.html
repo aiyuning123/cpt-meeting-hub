@@ -228,11 +228,11 @@ body.pdf{--bg:#fff;--ink:#141414;--mute:#55554f;--line:#ddd;--plane:#ececea;--re
 <script>
 {
 const DEPTS=[
- {k:"sales",n:"Sales Department",p:"Emily How"},
- {k:"mkt",n:"Marketing Department",p:"Jaylyne Wong"},
- {k:"ops",n:"Operation",p:"Kehliang Lim"},
- {k:"event",n:"Event & Trainer Department",p:"Shushan Lim"},
- {k:"yj",n:"Director",p:"YJ Lim"}
+ {k:"sales",n:"Sales Department",p:"Emily How",s:"Sales"},
+ {k:"mkt",n:"Marketing Department",p:"Jaylyne Wong",s:"Marketing"},
+ {k:"ops",n:"Operation",p:"Kehliang Lim",s:"Operation"},
+ {k:"event",n:"Event & Trainer Department",p:"Shushan Lim",s:"Event and Training"},
+ {k:"yj",n:"Director",p:"YJ Lim",s:"YJ Lim"}
 ];
 const STAT=["Pending","In progress","TBC"];
 const $=s=>document.querySelector(s);
@@ -365,11 +365,11 @@ function render(){
   $("#sDone").textContent=all.filter(t=>t.archived).length;
 }
 function renderFilter(){
-  const opts=[{k:"all",n:"全部"},...DEPTS.map(d=>({k:d.k,n:d.p}))];
+  const opts=[{k:"all",n:"全部"},...DEPTS.map(d=>({k:d.k,n:d.s}))];
   $("#filter").innerHTML=opts.map(o=>`<button class="chip" data-f="${o.k}" aria-pressed="${filter===o.k}">${esc(o.n)}</button>`).join("");
 }
 function renderPdfOpts(){
-  const opts=DEPTS.map(d=>`<option value="${d.k}">${esc(d.n.replace(" Department",""))} — ${esc(d.p)}</option>`).join("")+(canEdit?`<option value="all">全部部门</option>`:"");
+  const opts=DEPTS.map(d=>`<option value="${d.k}">${esc(d.s)}${d.s!==d.p?" — "+esc(d.p):""}</option>`).join("")+(canEdit?`<option value="all">全部部门</option>`:"");
   $("#pdfDept").innerHTML=opts;
   $("#pdfDept").value=filter!=="all"?filter:DEPTS[0].k;
 }
